@@ -51,6 +51,21 @@ self.addEventListener('fetch', e => {
   /* Arquivo de versão: sempre rede (o app trata a falha offline). */
   if (url.pathname.endsWith('/estante-version.json')) return;
 
+  /* Manifest (nome e ícone do app): rede primeiro, para mudanças chegarem sem trocar a versão. */
+  if (url.pathname.endsWith('/manifest.webmanifest')) {
+    e.respondWith((async () => {
+      try {
+        const res = await fetch(req, { cache: 'no-cache' });
+        if (res.ok) (await caches.open(CACHE)).put(req, res.clone());
+        return res;
+      } catch (_) {
+        const cached = await caches.match(req, { cacheName: CACHE });
+        return cached || Response.error();
+      }
+    })());
+    return;
+  }
+
   /* Abrir o app: serve o HTML do cache, mesmo com ?estante_v= ou ?source=pwa. */
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
